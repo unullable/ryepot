@@ -1,0 +1,52 @@
+; Malicious Request detection module
+;
+
+paths-whitelisted: {
+  "/"
+  "/license.txt"
+  "/robots.txt"
+  "/favicon.ico"
+}
+
+loaders: { "wget" "curl" "netcat" "echo" }
+whitelisted: pfn { s } { either paths-whitelisted .contains s { return true } { return false } }
+
+wh-detect-path: pfn { r } {
+  Url? r |Path? :path
+  print path
+  either path .whitelisted { true } { false }
+}
+
+; check if the request contains an unknown user agent
+detect-user-agent: pfn { r } {
+  Headers? r |-> "User-Agent" :user-agent
+  if user-agent .contains "Mozilla" { return true }
+  if user-agent .contains "Safari" { return true }
+  return false
+}
+
+; detect loader binaries on both path and body
+detect-loader: pfn { r } {
+  Read-body r :body
+
+  Url? r :url
+
+  url |Path? :path
+  url |RawQuery? :query
+
+  for loaders { ::s
+    if body .contains s { return true }
+    if path .contains s { return true }
+    if query .contains s { return true }
+  }
+
+  false
+}
+
+; detect0r-main
+judge: pfn { r }  {
+  if r .detect-loader { return true }
+  if r .detect-user-agent { return true }
+  if r .wh-detect-path { return true }
+  false
+}

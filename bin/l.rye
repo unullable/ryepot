@@ -1,0 +1,6 @@
+# Define RYE_HOME environment variable pointing to Rye source.
+export RYE_HOME=/Users/unullable/Projects/tests/ryepot/misc/rye
+
+# Get help and setup instructions
+$RYE_HOME/bin/l.rye help
+$RYE_HOME/bin/l.rye setup

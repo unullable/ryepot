@@ -1,0 +1,74 @@
+Import %detect0r.rye
+; Import %telegram.rye
+; Import %snn.rye ; hmm
+
+rye .Needs { http }
+
+; format a request to its string representation
+to-str: pfn { r } {
+  Method? r                    :method
+  Url? r |Path?                :path
+  Read-body r                  :body
+  Headers? r |-> "User-Agent"  :user-agent
+  {
+    "Method: " .concat method .ln
+    "Body: " .concat body .ln
+    "Path: " .concat path .ln
+    "User-Agent: " .concat user-agent .ln
+  } .join
+}
+
+; echo back request data to the client
+echo-back: pfn { w r } {
+  r |to-str :str
+
+  with w {
+    .Write str
+  }
+}
+
+; log the request *r* on file with name *n*
+log: pfn { r n } {
+  n .file :filename ; convert from string to file
+
+  r |to-str :str
+  Open\append filename
+    |Write str .ln
+  |Close
+  return 0
+}
+
+handler: fn { w r } {
+  ; judge and log request
+  r .judge :flagged
+  if flagged { r .log "log.txt" }
+
+  ; some exploit checkers check for a specific substring the sent in the response
+  ; by echoing back the whole request we hope to trick it.
+  echo-back w r
+}
+
+; print load info
+print-load-info: does {
+  forever {
+    do\in os {
+      load-data:: load-avg? |to-json
+      load-data |print
+    }
+    sleep 1000
+  }
+}
+
+worker: fn { port } {
+  "Starting goroutine for port: " .concat port .print
+  http-server ":" .concat port
+    |Handle "/" ?handler
+    |Serve
+}
+
+go-with "80" ?worker
+; todo: go-with "22" ?ssh-worker
+
+go does { print-load-info }
+
+select { }
