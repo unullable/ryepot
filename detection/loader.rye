@@ -1,0 +1,29 @@
+loaders: {
+  "wget"
+  "curl"
+  "netcat"
+  "echo" ; this will either detect an RCE or an echoloader
+}
+
+; detect if *h* contains a loader bin.
+check-loader: fn { h } {
+  loaders .for { ::s ,
+    if h .contains s { return true }
+  }
+  false
+}
+
+detect-loader: fn1 {
+  .Url? :url
+
+  ; check path
+  url |Path? .check-loader .if { return true }
+
+  ; check query
+  url |RawQuery? .check-loader .if { return true }
+
+  ; check body
+  ; Read-body r .check-loader .if { return true }
+
+  false
+}

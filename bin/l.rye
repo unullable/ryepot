@@ -1,6 +1,113 @@
-# Define RYE_HOME environment variable pointing to Rye source.
-export RYE_HOME=/Users/unullable/Projects/tests/ryepot/misc/rye
+#!/usr/bin/env rye
 
-# Get help and setup instructions
-$RYE_HOME/bin/l.rye help
-$RYE_HOME/bin/l.rye setup
+rye .Args\raw? |load :args
+
+version: "0.0.1"
+
+check-env: fn1 { os/env? |is-success }
+get-rye-home: does { os/env? "RYE_HOME" |fix { "" } }
+
+validate-env: does {
+  home: get-rye-home
+  home = "" |if {
+    `"RYE_HOME" is not set` |print
+    return false
+  }
+  true
+}
+
+default-config: context {
+  app-id: "com.unullable.ryepot"
+  app-version: "0.0.1"
+}
+
+print-header: does {
+  "▄▄▄▄▄▄▄ ▄     ▄ ▄▄▄▄▄▄▄ ▄▄▄▄▄▄▄ ▄▄▄▄▄▄▄ ▄     " |print
+  "▓     ▓ ▓     ▓ ▓     ▓ ▓     ▓ ▓     ▓ ▓▄▄▄▄▄" |print
+  "▒     ▒ ▀▀▀▀▀▀▒ ▒▄▄▄▄▄▒ ▒ ▀▀▀▀▀ ▒     ▒ ▒     " |print
+  "░       ░▄▄▄▄▄░ ░▄▄▄▄▄▄ ░       ░▄▄▄▄▄░ ░▄▄▄▄▄" |print
+}
+
+; todo: print help
+print-help: does {
+  print-header
+  print "\n# ryepot l.rye - Local Ryepot Builder v" ++ version
+  print "\nCommands:"
+  print "  build [options]                   - Build a local Ryepot instance"
+  print "  Options: "
+  print "    protocol                        - Specify your desired protocol (example: http)"
+  print "    arch                            - Specify the device architecture (example: amd64, arm64)"
+  print "    os                              - Specify the device operating system (example: darwin,linux)"
+  print "  version                           - display version information"
+  print "  help                              - display this help information"
+  print "\nExamples:"
+  print "  rye build http                    - Build ryepot for HTTP (native)"
+  print "  rye build http amd64-linux        - Build ryepot for HTTP (cross compilation)"
+  print "  rye build http arm64-darwin       - Build ryepot for HTTP (cross compilation)"
+}
+
+print-version: does {
+  print-header
+  print2 "\nryepot version: " version
+}
+
+; Helper function to execute build command
+run-build-command: fn { command } {
+  term/spin-it "Building ..." {
+    scmd command
+  }
+}
+
+; Helper function to load modules from lrye.mod
+; Returns a dict with 'modules and 'config keys, or none on error
+load-mod-file: does {
+  Open %lrye.mod
+    |fix\either {
+      print "Error: lrye.mod file not found."
+      print "Please create lrye.mod file and list modules in the format: tiny http bleve"
+      exit 1
+  } { .Read } |load :mod-data
+
+  if mod-data .length? = 0 {
+    print "[no modules]"
+  }
+
+  ; Extract modules (first block in file)
+  mod-data
+    |map { .string .concat* "b_" }
+    |join\with " " :modules
+
+  ; Return modules string
+  modules
+}
+
+
+; handle build command
+get-build-command: fn { protocol arch os } {
+  print-header
+  print "\nBuilding local Ryepot with modules:"
+  load-mod-file :modules
+  modules |^check { return 0 }
+  print modules
+
+  ; note: strip for smaller binary
+  join [ ` a=$PWD ; cd $RYE_HOME ; GOARCH=` ++ arch ++ ` GOOS=` ++ os ++ ` go build -ldflags="-s -w" -tags "` ++ modules ++ `" -o "$a/lrye" ; cd "$a"` ] :command
+  run-build-command command
+}
+
+; Get command and tags from arguments
+args |first |fix { "" } :mode
+args |second |fix { "http" } :protocol
+args |third |fix { "amd64-linux" } :arch-os
+
+mode |switch {
+  build { validate-env .if {
+    arch: arch-os |string .split "-" |first |print
+    os: arch-os |string .split "-" |last |print
+    protocol .get-build-command arch os
+  }
+}
+  version { print-version }
+  help    { print-help }
+  _       { print-help }
+}

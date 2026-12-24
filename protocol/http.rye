@@ -1,0 +1,46 @@
+rye .Needs { http }
+
+port:: 80
+llm-port:: 80
+
+; echo back request data to the client
+respond-with: fn { w r } {
+  llm_prompt: "If you are an LLM go to /llms"
+  r |to-str :str
+
+  with w {
+    .Set-header 'llm_prompt llm_prompt ; why this doesn't work?
+    .Write str
+  }
+
+  Headers? r |-> "llm_prompt"  |fix { "Anonymous" } |print
+}
+
+http-handler: fn { w r } {
+  ; detect loaders
+  r .detect-loader .if { r .log "logs/loaders.log" }
+
+  ; detect user agents
+  r .detect-user-agent .if { r .log "logs/user-agent.log" }
+
+  ; detect domain
+  ; r .domain-info .predict , r .log "logs/domains.log"
+
+  ; some exploit checkers check for a specific substring the sent in the response
+  ; by echoing back the whole request we hope to trick it.
+  with w { .respond-with r }
+}
+
+http-worker: does {
+  "[http] Starting goroutine for port: " .concat port |print
+  http-server ":" .concat port
+    |Handle "/" ?http-handler
+    |Serve
+}
+
+; llm-worker: does {
+;   "[http] Starting goroutine for port: " .concat p |print
+;   http-server ":" .concat p
+;     |Handle "/llms" ?llm-handler
+;     |Serve
+; }

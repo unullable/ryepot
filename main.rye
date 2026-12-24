@@ -1,30 +1,50 @@
-Import %detect0r.rye
-; Import %telegram.rye
-; Import %snn.rye ; hmm
+Import %detection/loader.rye
+Import %detection/features.rye
+Import %detection/user-agent.rye
+Import %detection/whitelist.rye
+Import %model/perceptron.rye
+Import %model/api.rye
+Import %protocol/http.rye
+; Import %protocol/ssh.rye
+; Import %protocol/telnet.rye
 
 rye .Needs { http }
+
+; argv simulated as a block for examples
+args: { "-d" }
+verbose:: false
+
+spec: {
+  program "ryepot"
+  description "a low interaction honeypot written in Ryelang."
+
+  -d|debugger flag doc "Enable debugger output"
+}
+
+result: parse-args args spec |^fix {
+  print format-parse-errors result
+}
+
+args-get: pfn { d w } {
+  d |-> w
+}
+
+; result |args-get "debugger"
 
 ; format a request to its string representation
 to-str: pfn { r } {
   Method? r                    :method
+  Remote-addr r                :addr
   Url? r |Path?                :path
   Read-body r                  :body
   Headers? r |-> "User-Agent"  :user-agent
   {
+    "IP: " .concat addr .ln
     "Method: " .concat method .ln
     "Body: " .concat body .ln
     "Path: " .concat path .ln
     "User-Agent: " .concat user-agent .ln
   } .join
-}
-
-; echo back request data to the client
-echo-back: pfn { w r } {
-  r |to-str :str
-
-  with w {
-    .Write str
-  }
 }
 
 ; log the request *r* on file with name *n*
@@ -38,18 +58,9 @@ log: pfn { r n } {
   return 0
 }
 
-handler: fn { w r } {
-  ; judge and log request
-  r .judge :flagged
-  if flagged { r .log "log.txt" }
-
-  ; some exploit checkers check for a specific substring the sent in the response
-  ; by echoing back the whole request we hope to trick it.
-  echo-back w r
-}
-
 ; print load info
-print-load-info: does {
+; todo: send notification us when load is too high!
+watch-load: does {
   forever {
     do\in os {
       load-data:: load-avg? |to-json
@@ -59,16 +70,14 @@ print-load-info: does {
   }
 }
 
-worker: fn { port } {
-  "Starting goroutine for port: " .concat port .print
-  http-server ":" .concat port
-    |Handle "/" ?handler
-    |Serve
-}
+; start http honeypot
+go does { http-worker }
 
-go-with "80" ?worker
-; todo: go-with "22" ?ssh-worker
+; start model api
+go does { model-api }
 
-go does { print-load-info }
+; start debugger
+go does { watch-load }
 
+; yield main fiber
 select { }

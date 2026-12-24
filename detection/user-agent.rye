@@ -1,0 +1,13 @@
+good-user-agents:: {
+  "Safari"
+  "Chrome"
+  "Mozilla"
+}
+
+detect-user-agent: fn { r } {
+  Headers? r |-> "User-Agent" :user-agent
+  good-user-agents .for { ::ua ,
+    either user-agent .contains ua  { return false } { }
+  }
+  true
+}

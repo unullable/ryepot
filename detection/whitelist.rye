@@ -1,0 +1,12 @@
+paths-whitelisted: {
+  "/"
+  "/license.txt"
+  "/robots.txt"
+  "/favicon.ico"
+}
+
+; filter out whitelisted paths
+is-whitelisted: pfn { r } {
+  Url? r |Path? :path
+  paths-whitelisted .contains path |either { true } { false }
+}

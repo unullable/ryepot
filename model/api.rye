@@ -1,0 +1,41 @@
+Import %../utils.rye
+; Import %logging.rye
+
+; Read users from a db (sqlite?)
+creds: {
+  'admin : "againandagainandagain"
+  'root : "root"
+}
+
+handle-fit: fn { w r } {
+  r .Basic-auth? :passwd
+  creds .for { ::cred ,
+    username: passwd |first
+    username .equals { cred .nth 1 } .if {
+      password: passwd |last
+      password .equals { cred .nth 2 } .if {
+        v: r .Query? "v" |fix { { 0 0 0 } }
+        t: r .Query? "t" |fix { 0 }
+        v .fit t
+      }
+    }
+  }
+}
+
+handle-predict: fn { w r } {
+  v: r |Query? "v" |fix { { 0 0 0 } }
+  v .predict
+}
+
+handle-weight: fn { w r } {
+  weights |to-json |Write* w
+}
+
+model-api: does {
+  ; load host:port from .env
+  http-server ":8081"
+    |Handle "/api/model/weights" ?handle-weight
+    |Handle "/api/model/fit" ?handle-fit
+    |Handle "/api/model/predict" ?handle-predict
+    |Serve
+}

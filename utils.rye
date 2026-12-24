@@ -1,0 +1,11 @@
+; ; logical not operator
+; not: pfn { b } { either b { false } { true } }
+;
+; ; works kinda like a macro
+; defined: pfn { n } { os/env? n |fix { "" } |is-empty |not }
+;
+; ;
+; todo: fn { m } { m |print , assert { m } 0 }
+
+; A hint is a routine that does nothing
+hint: does { }

@@ -1,0 +1,15 @@
+; ryepot logging
+;
+; - Logging to file:
+;
+; string .log .file "log.dat"
+;
+; - Logging to stdout
+;
+; string .log .stdout
+
+log: fn { w m } {
+  with w {
+    .Write m
+  }
+}

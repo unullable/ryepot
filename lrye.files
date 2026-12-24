@@ -1,2 +1,8 @@
+%detection/loader.rye
+%detection/main.rye
+%detection/url.rye
+%detection/user-agent.rye
+%model/perceptron.rye
+%model/api.rye
+%protocol/http.rye
 %main.rye
-%detect0r.rye

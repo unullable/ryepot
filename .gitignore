@@ -1,5 +1,12 @@
 misc/
-log.txt
+logs/
+*.log
 .todo
 .echo.swp
 lrye
+model/mlp.rye
+model/snn_encoder.rye
+protocol/*-ssh.rye
+token-bucket.rye
+layered_snn.c
+notifier

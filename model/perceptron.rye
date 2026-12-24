@@ -1,0 +1,58 @@
+; The model is a single-layer and single-class perceptron.
+;
+
+; neuron params
+bias:: 1.0 ; bias torwards positive
+a: 0.01 ; small updates
+weights:: { 0.0 0.0 0.0 } ; change this depending on the input vec
+
+; calculate the error
+error: pfn { y_pred y_target } { y_target - y_pred }
+
+; heaviside step function
+step: pfn { z } { either z >= 0 { 1.0 } { 0.0 } }
+add: pfn { a b } { a + b }
+
+; calculate the weighted sum of the feature vector
+weighted-sum: fn { v } {
+  var 's 0.0
+  v .for\pos 'i {
+    w_i:: weights .nth i , v_i:: v .nth i
+    z:: v_i * w_i , s:: s + z
+  }
+  s .add bias
+}
+
+; update rule for weights
+update-rule-weight: fn { e vi wi } { wi + a * e * vi }
+
+; update rule for bias
+update-rule-bias: fn { e } { bias + e * a }
+
+; update neuron state
+; returns a new block of the updated weights
+update: fn { e v } {
+  ; type checks
+  v .probe = 'block |if { "[BUG] Passed invalid feature vector. Correct format is: v { 1 2 3 }" .ln .print }
+  e .probe = 'integer |if { "[BUG] Passed invalid error. Must be integer" .ln .print }
+
+  ; update bias
+  e .update-rule-bias
+
+  ; update weights
+  var 'nw ref { }
+
+  weights .for\pos 'i {
+    vi:: v .nth i , wi:: weights .nth i
+    e .update-rule-weight vi wi ::nwi
+    nwi .append! nw
+  }
+
+  nw ::weights
+}
+
+; make a prediction
+predict: fn { v } { v .weighted-sum .step }
+
+; fit vector *v* to the perceptron
+fit: fn { v t } { v .predict .error t |update v }
