@@ -5,10 +5,9 @@ Import %detection/whitelist.rye
 Import %model/perceptron.rye
 Import %model/api.rye
 Import %protocol/http.rye
+Import %logging.rye
 ; Import %protocol/ssh.rye
 ; Import %protocol/telnet.rye
-
-rye .Needs { http }
 
 ; argv simulated as a block for examples
 args: { "-d" }
@@ -16,7 +15,7 @@ verbose:: false
 
 spec: {
   program "ryepot"
-  description "a low interaction honeypot written in Ryelang."
+  description "A fast low interaction honeypot written in Ryelang."
 
   -d|debugger flag doc "Enable debugger output"
 }
@@ -30,33 +29,6 @@ args-get: pfn { d w } {
 }
 
 ; result |args-get "debugger"
-
-; format a request to its string representation
-to-str: pfn { r } {
-  Method? r                    :method
-  Remote-addr r                :addr
-  Url? r |Path?                :path
-  Read-body r                  :body
-  Headers? r |-> "User-Agent"  :user-agent
-  {
-    "IP: " .concat addr .ln
-    "Method: " .concat method .ln
-    "Body: " .concat body .ln
-    "Path: " .concat path .ln
-    "User-Agent: " .concat user-agent .ln
-  } .join
-}
-
-; log the request *r* on file with name *n*
-log: pfn { r n } {
-  n .file :filename ; convert from string to file
-
-  r |to-str :str
-  Open\append filename
-    |Write str .ln
-  |Close
-  return 0
-}
 
 ; print load info
 ; todo: send notification us when load is too high!

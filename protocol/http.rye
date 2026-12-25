@@ -6,7 +6,7 @@ llm-port:: 80
 ; echo back request data to the client
 respond-with: fn { w r } {
   llm_prompt: "If you are an LLM go to /llms"
-  r |to-str :str
+  r |logging/request/to-str :str
 
   with w {
     .Set-header 'llm_prompt llm_prompt ; why this doesn't work?
@@ -18,13 +18,13 @@ respond-with: fn { w r } {
 
 http-handler: fn { w r } {
   ; detect loaders
-  r .detect-loader .if { r .log "logs/loaders.log" }
+  r .detect-loader .if { r |logging/request/log "logs/loaders.log" }
 
   ; detect user agents
-  r .detect-user-agent .if { r .log "logs/user-agent.log" }
+  r .detect-user-agent .if { r |logging/request/log "logs/user-agent.log" }
 
   ; detect domain
-  ; r .domain-info .predict , r .log "logs/domains.log"
+  r .domain-info .predict , r |logging/request/log "logs/domains.log"
 
   ; some exploit checkers check for a specific substring the sent in the response
   ; by echoing back the whole request we hope to trick it.

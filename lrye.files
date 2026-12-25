@@ -6,3 +6,4 @@
 %model/api.rye
 %protocol/http.rye
 %main.rye
+%logging.rye

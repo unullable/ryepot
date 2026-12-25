@@ -1,15 +1,40 @@
 ; ryepot logging
 ;
-; - Logging to file:
-;
-; string .log .file "log.dat"
-;
-; - Logging to stdout
-;
-; string .log .stdout
 
-log: fn { w m } {
-  with w {
-    .Write m
+logging: context {
+  request: context {
+    ; Convert an http request to a string
+    to-str: fn { r } {
+      Method? r :method
+      Remote-addr r :addr
+      Url? r |Path? :path
+      Read-body r :body
+      Headers? r |-> "User-Agent" :user-agent
+      {
+      	"IP: " .concat addr .ln
+       "Method: " .concat method .ln
+       "Body: " .concat body .ln
+       "Path: " .concat path .ln
+       "User-Agent: " .concat user-agent .ln
+      } .join
+    }
+
+    ; TODO: Write doc
+    log: fn { r n } {
+      n .file :filename ; convert from string to file
+
+      r |to-str :str
+      Open\append filename
+       |Write str .ln
+      |Close
+      return 0
+    }
   }
+
+  ; ; Logging implementation for SQL Databases
+  ; SQL: context {
+  ;   to-str: fn { } { }
+  ;   log: fn { } { }
+  ; }
+
 }

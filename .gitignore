@@ -1,4 +1,5 @@
 misc/
+scripts/
 logs/
 *.log
 .todo
